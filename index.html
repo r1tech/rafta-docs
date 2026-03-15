@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rafta Yardım Merkezi</title>
+<meta name="description" content="Rafta stok takip uygulaması yardım merkezi. Ürün ekleme, stok yönetimi, barkod tarama, ekip yönetimi ve daha fazlası.">
+<link rel="icon" href="https://rafta.app/favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0C0C0B;--bg2:#161615;--bg3:#1E1E1C;--bg4:#262624;
+  --text:#F5F5F0;--text2:#A8A8A0;--text3:#6B6B65;
+  --brand:#F5820A;--brand2:#FF9B2E;--brand-bg:rgba(245,130,10,0.08);
+  --border:#2A2A28;--border2:#3A3A37;
+  --success:#22C55E;--danger:#EF4444;--info:#3B82F6;
+  --radius:12px;--radius2:16px;
+  --sidebar:260px;
+  --font:'Outfit',system-ui,sans-serif;
+}
+[data-theme="light"]{
+  --bg:#FAFAF8;--bg2:#FFFFFF;--bg3:#F5F5F0;--bg4:#EDEDEA;
+  --text:#1A1A18;--text2:#555550;--text3:#8A8A82;
+  --border:#E0E0DB;--border2:#D0D0CA;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:var(--brand);text-decoration:none;transition:color .15s}
+a:hover{color:var(--brand2)}
+
+/* Layout */
+.layout{display:flex;min-height:100vh}
+
+/* Sidebar */
+.sidebar{width:var(--sidebar);background:var(--bg2);border-right:1px solid var(--border);position:fixed;top:0;left:0;bottom:0;overflow-y:auto;z-index:20;transition:transform .25s ease}
+.sidebar-header{padding:20px 20px 16px;border-bottom:1px solid var(--border)}
+.sidebar-logo{height:28px;display:block}
+.sidebar-title{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;margin-top:8px}
+.sidebar-nav{padding:12px 8px}
+.nav-section{margin-bottom:4px}
+.nav-section-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;padding:12px 12px 6px;display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.nav-section-title:hover{color:var(--text2)}
+.nav-section-title .arrow{transition:transform .2s;font-size:10px}
+.nav-section.open .arrow{transform:rotate(90deg)}
+.nav-items{max-height:0;overflow:hidden;transition:max-height .3s ease}
+.nav-section.open .nav-items{max-height:600px}
+.nav-item{display:block;padding:7px 12px 7px 28px;font-size:13px;color:var(--text2);border-radius:8px;cursor:pointer;transition:all .15s}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--brand-bg);color:var(--brand);font-weight:600}
+
+/* Mobile menu */
+.mobile-header{display:none;position:fixed;top:0;left:0;right:0;z-index:30;background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 16px;align-items:center;justify-content:space-between}
+.hamburger{background:none;border:none;color:var(--text2);cursor:pointer;padding:4px}
+.hamburger svg{width:24px;height:24px}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:15;backdrop-filter:blur(2px)}
+.overlay.show{display:block}
+.sidebar.mobile-open{transform:translateX(0)!important}
+
+@media(max-width:768px){
+  .mobile-header{display:flex}
+  .sidebar{transform:translateX(-100%)}
+  .main{margin-left:0!important;padding-top:60px!important}
+}
+
+/* Main */
+.main{margin-left:var(--sidebar);flex:1;min-width:0}
+.main-inner{max-width:820px;margin:0 auto;padding:40px 32px 80px}
+
+@media(max-width:768px){.main-inner{padding:24px 16px 60px}}
+
+/* Search */
+.search-wrap{position:relative;margin-bottom:32px}
+.search-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px 14px 44px;font-size:15px;color:var(--text);font-family:var(--font);outline:none;transition:border-color .2s}
+.search-input::placeholder{color:var(--text3)}
+.search-input:focus{border-color:var(--brand)}
+.search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text3)}
+.search-results{position:absolute;top:100%;left:0;right:0;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);margin-top:4px;max-height:320px;overflow-y:auto;z-index:10;display:none;box-shadow:0 8px 24px rgba(0,0,0,0.3)}
+.search-results.show{display:block}
+.search-result-item{padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .1s}
+.search-result-item:hover{background:var(--bg3)}
+.search-result-item:last-child{border-bottom:none}
+.search-result-title{font-size:14px;font-weight:600;color:var(--text)}
+.search-result-cat{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* Home grid */
+.home-hero{text-align:center;padding:48px 0 40px}
+.home-hero h1{font-size:32px;font-weight:800;color:var(--text);margin-bottom:8px}
+.home-hero p{font-size:16px;color:var(--text2);max-width:480px;margin:0 auto}
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:32px}
+.cat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:24px;cursor:pointer;transition:all .2s}
+.cat-card:hover{border-color:var(--brand);transform:translateY(-2px);box-shadow:0 8px 24px rgba(245,130,10,0.08)}
+.cat-icon{font-size:28px;margin-bottom:12px}
+.cat-name{font-size:16px;font-weight:700;color:var(--text);margin-bottom:4px}
+.cat-desc{font-size:13px;color:var(--text2);line-height:1.5}
+.cat-count{font-size:11px;color:var(--text3);margin-top:8px}
+
+/* Article */
+.breadcrumb{font-size:12px;color:var(--text3);margin-bottom:20px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.breadcrumb a{color:var(--text3)}
+.breadcrumb a:hover{color:var(--brand)}
+.article h1{font-size:28px;font-weight:800;color:var(--text);margin-bottom:8px;line-height:1.3}
+.article .meta{font-size:12px;color:var(--text3);margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+.article h2{font-size:20px;font-weight:700;color:var(--text);margin:32px 0 12px}
+.article h3{font-size:16px;font-weight:600;color:var(--text);margin:24px 0 8px}
+.article p{font-size:15px;color:var(--text2);margin-bottom:16px}
+.article ul,.article ol{padding-left:24px;margin-bottom:16px}
+.article li{font-size:15px;color:var(--text2);margin-bottom:8px;line-height:1.6}
+.article strong{color:var(--text);font-weight:600}
+.article code{background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:13px;font-family:'SF Mono',monospace;color:var(--brand)}
+
+.tip{background:var(--brand-bg);border-left:3px solid var(--brand);padding:14px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:16px 0;font-size:14px;color:var(--text2)}
+.tip strong{color:var(--brand)}
+.warning{background:rgba(239,68,68,0.06);border-left:3px solid var(--danger);padding:14px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:16px 0;font-size:14px;color:var(--text2)}
+.warning strong{color:var(--danger)}
+.info{background:rgba(59,130,246,0.06);border-left:3px solid var(--info);padding:14px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:16px 0;font-size:14px;color:var(--text2)}
+.info strong{color:var(--info)}
+
+.steps{counter-reset:step;list-style:none;padding:0;margin:16px 0}
+.steps li{counter-increment:step;position:relative;padding:12px 0 12px 48px;font-size:15px;color:var(--text2);border-left:2px solid var(--border);margin-left:16px}
+.steps li:last-child{border-left-color:transparent}
+.steps li::before{content:counter(step);position:absolute;left:-13px;top:10px;width:24px;height:24px;background:var(--brand);color:#fff;border-radius:50%;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+
+/* Category list */
+.article-list{list-style:none;padding:0}
+.article-list li{border-bottom:1px solid var(--border)}
+.article-list li:last-child{border-bottom:none}
+.article-list a{display:flex;align-items:center;justify-content:space-between;padding:14px 0;color:var(--text);font-size:15px;font-weight:500;transition:color .15s}
+.article-list a:hover{color:var(--brand)}
+.article-list a::after{content:'→';color:var(--text3);font-size:14px;transition:transform .15s}
+.article-list a:hover::after{transform:translateX(4px);color:var(--brand)}
+
+/* Theme toggle */
+.theme-toggle{position:fixed;bottom:20px;right:20px;width:40px;height:40px;border-radius:50%;background:var(--bg2);border:1px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:10;transition:all .2s}
+.theme-toggle:hover{border-color:var(--brand)}
+.theme-toggle svg{width:18px;height:18px;color:var(--text2)}
+
+/* Back to top */
+.back-top{display:none;position:fixed;bottom:70px;right:20px;width:40px;height:40px;border-radius:50%;background:var(--brand);border:none;cursor:pointer;align-items:center;justify-content:center;z-index:10;box-shadow:0 4px 12px rgba(245,130,10,0.3);transition:transform .2s}
+.back-top:hover{transform:scale(1.1)}
+.back-top svg{width:18px;height:18px;color:#fff}
+
+/* Footer */
+.footer{border-top:1px solid var(--border);padding:24px 0;margin-top:48px;text-align:center;font-size:12px;color:var(--text3)}
+.footer a{color:var(--text3)}
+.footer a:hover{color:var(--brand)}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{animation:fadeUp .4s ease both}
+.cat-card:nth-child(1){animation-delay:.05s}
+.cat-card:nth-child(2){animation-delay:.1s}
+.cat-card:nth-child(3){animation-delay:.15s}
+.cat-card:nth-child(4){animation-delay:.2s}
+.cat-card:nth-child(5){animation-delay:.25s}
+.cat-card:nth-child(6){animation-delay:.3s}
+.cat-card:nth-child(7){animation-delay:.35s}
+.cat-card:nth-child(8){animation-delay:.4s}
+.cat-card:nth-child(9){animation-delay:.45s}
+.cat-card:nth-child(10){animation-delay:.5s}
+.cat-card:nth-child(11){animation-delay:.55s}
+</style>
+</head>
+<body>
+
+<!-- Mobile Header -->
+<div class="mobile-header">
+  <button class="hamburger" onclick="toggleSidebar()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+  <img src="https://rafta.app/logoeposta.png" alt="Rafta" style="height:24px">
+  <button class="theme-toggle" style="position:static;width:32px;height:32px" onclick="toggleTheme()"><svg id="theme-icon-m" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+</div>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <img src="https://rafta.app/logoeposta.png" alt="Rafta" class="sidebar-logo">
+    <div class="sidebar-title">Yardım Merkezi</div>
+  </div>
+  <nav class="sidebar-nav" id="sidebar-nav"></nav>
+</aside>
+
+<div class="layout">
+  <div class="main">
+    <div class="main-inner" id="content"></div>
+  </div>
+</div>
+
+<!-- Theme Toggle -->
+<button class="theme-toggle" id="theme-btn" onclick="toggleTheme()">
+  <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+</button>
+
+<!-- Back to top -->
+<button class="back-top" id="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+</button>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA — Tüm kategoriler ve makaleler
+// ═══════════════════════════════════════════
+const DATA = {
+  categories: [
+    {
+      id: "urun",
+      icon: "📦",
+      name: "Ürün Yönetimi",
+      desc: "Ürün ekleme, düzenleme, kategoriler ve stok takibi",
+      articles: [
+        {
+          id: "urun-ekleme",
+          title: "Ürün Ekleme",
+          content: `
+<h2>Manuel Ürün Ekleme</h2>
+<p>Rafta'da yeni ürün eklemek için <strong>Ürünler</strong> sayfasına gidin ve <strong>"+ Yeni Ürün"</strong> butonuna tıklayın.</p>
+<ol class="steps">
+<li>Ürün adını girin (zorunlu)</li>
+<li>Kategori, marka ve tedarikçi seçin (isteğe bağlı)</li>
+<li>Alış fiyatı ve satış fiyatını girin</li>
+<li>Mevcut stok miktarını ve birimini belirleyin</li>
+<li>Minimum stok seviyesini ayarlayın (düşük stok uyarısı için)</li>
+<li><strong>"Kaydet"</strong> butonuna tıklayın</li>
+</ol>
+<div class="tip"><strong>İpucu:</strong> Minimum stok seviyesi belirlerseniz, stok bu seviyenin altına düştüğünde otomatik bildirim alırsınız.</div>
+
+<h2>Barkod ile Ürün Ekleme</h2>
+<p>Barkod tarayıcı ile çok daha hızlı ürün ekleyebilirsiniz. Barkod okutulduğunda ürün bilgileri (varsa) otomatik olarak doldurulur.</p>
+<ol class="steps">
+<li>Ürün ekleme ekranında barkod alanına tıklayın</li>
+<li>Kamerayı ürünün barkoduna tutun</li>
+<li>Barkod tanındığında bilgiler otomatik dolacaktır</li>
+<li>Eksik bilgileri tamamlayın ve kaydedin</li>
+</ol>
+
+<h2>Ürün Fotoğrafı</h2>
+<p>Her ürüne fotoğraf ekleyebilirsiniz. Kamera ile çekin veya galeriden seçin. Fotoğraflar otomatik olarak sıkıştırılır ve bulutta saklanır.</p>
+`
+        },
+        {
+          id: "urun-duzenleme",
+          title: "Ürün Düzenleme ve Silme",
+          content: `
+<h2>Ürün Bilgilerini Düzenleme</h2>
+<p>Bir ürünün bilgilerini güncellemek için ürün listesinden ilgili ürüne tıklayın, ardından <strong>düzenleme ikonuna</strong> basın.</p>
+<p>Düzenleyebileceğiniz alanlar: ad, barkod, kategori, marka, tedarikçi, fiyatlar, stok miktarı, birim, minimum stok, SKT, depo ve notlar.</p>
+<div class="warning"><strong>Dikkat:</strong> Ürün adını değiştirmek geçmiş stok hareketlerindeki adı değiştirmez.</div>
+
+<h2>Ürün Arşivleme / Silme</h2>
+<p>Ürünleri kalıcı olarak silmek yerine <strong>arşivleme</strong> yapabilirsiniz. Arşivlenen ürünler listeden kaybolur ancak verileri korunur.</p>
+<div class="tip"><strong>İpucu:</strong> Ekip üyelerine "Sadece kendi eklediği ürünleri silsin" izni vererek yanlışlıkla silmeyi önleyebilirsiniz.</div>
+`
+        },
+        {
+          id: "urun-skt",
+          title: "Son Kullanma Tarihi (SKT) Takibi",
+          content: `
+<h2>SKT Girişi</h2>
+<p>Ürün eklerken veya düzenlerken <strong>Son Kullanma Tarihi</strong> alanını doldurun. Rafta, SKT'si yaklaşan ürünler için otomatik uyarı gönderir.</p>
+
+<h2>SKT Uyarı Süreleri</h2>
+<ul>
+<li><strong>30 gün kala:</strong> Sarı uyarı — SKT yaklaşıyor</li>
+<li><strong>7 gün kala:</strong> Kırmızı uyarı — Kritik SKT</li>
+<li><strong>Süresi geçmiş:</strong> Kırmızı alarm — SKT dolmuş</li>
+</ul>
+<p>Uyarılar hem push bildirim hem e-posta (tercihe göre) olarak gönderilir. Bildirim ayarlarından açıp kapatabilirsiniz.</p>
+`
+        }
+      ]
+    },
+    {
+      id: "stok",
+      icon: "📥",
+      name: "Stok Giriş/Çıkış",
+      desc: "Stok hareketleri, satış, iade ve fire kayıtları",
+      articles: [
+        {
+          id: "stok-giris",
+          title: "Stok Giriş İşlemi",
+          content: `
+<h2>Stok Girişi Yapma</h2>
+<p>Tedarikçiden gelen ürünleri stoğa eklemek için <strong>Stok İşlemleri → Stok Giriş</strong> bölümüne gidin.</p>
+<ol class="steps">
+<li>Ürünü listeden seçin veya barkod ile bulun</li>
+<li>Giriş miktarını girin</li>
+<li>Ödeme yöntemini seçin (nakit, havale, vadeli vb.)</li>
+<li>Gerekirse tedarikçi ve not ekleyin</li>
+<li><strong>"Stok Girişi Yap"</strong> butonuna tıklayın</li>
+</ol>
+<p>Stok girişi yapıldığında ürünün stok miktarı otomatik güncellenir ve kasa kaydı oluşturulur.</p>
+`
+        },
+        {
+          id: "stok-cikis",
+          title: "Stok Çıkış, Satış ve İade",
+          content: `
+<h2>İşlem Türleri</h2>
+<ul>
+<li><strong>Satış:</strong> Müşteriye satılan ürünler — stoktan düşer, kasaya gelir kaydı oluşur</li>
+<li><strong>Stok Çıkış:</strong> Satış dışı çıkışlar (transfer, numune vb.)</li>
+<li><strong>İade:</strong> Müşteriden geri alınan ürünler — stoğa geri eklenir</li>
+<li><strong>Fire / Zayi:</strong> Hasarlı, bozulmuş veya kayıp ürünler</li>
+</ul>
+
+<h2>Hızlı Satış (POS)</h2>
+<p>Kasada hızlı satış yapmak için <strong>Daha Fazla → Hızlı Satış</strong> bölümünü kullanın. Barkod tarayarak veya ürün seçerek sepet oluşturup tek tıkla satış yapabilirsiniz.</p>
+<div class="tip"><strong>İpucu:</strong> Hızlı satış özelliğinde birden fazla ürünü sepete ekleyip topluca satış yapabilirsiniz.</div>
+`
+        },
+        {
+          id: "stok-gecmis",
+          title: "İşlem Geçmişi",
+          content: `
+<h2>Geçmiş İşlemleri Görüntüleme</h2>
+<p><strong>Stok İşlemleri → İşlem Geçmişi</strong> bölümünden tüm stok hareketlerini tarih, tür ve ürüne göre filtreleyerek görüntüleyebilirsiniz.</p>
+<p>Her işlem kaydında şunlar bulunur: tarih, işlem türü, ürün adı, miktar, birim fiyat, toplam tutar ve işlemi yapan kişi.</p>
+`
+        }
+      ]
+    },
+    {
+      id: "barkod",
+      icon: "📷",
+      name: "Barkod Tarama",
+      desc: "Kamera ile barkod okutma ve ürün bulma",
+      articles: [
+        {
+          id: "barkod-kullanim",
+          title: "Barkod Tarayıcı Kullanımı",
+          content: `
+<h2>Barkod Tarama</h2>
+<p>Rafta'nın yerleşik barkod tarayıcısı ile ürünleri hızla bulabilir ve stok işlemi yapabilirsiniz.</p>
+<ol class="steps">
+<li>Ürünler sayfasında veya stok işlemlerinde barkod ikonuna tıklayın</li>
+<li>Kamera izni verin (ilk kullanımda)</li>
+<li>Kamerayı barkoda tutun — otomatik tanınacaktır</li>
+<li>Ürün bulunursa detay sayfası açılır</li>
+</ol>
+
+<h2>Desteklenen Barkod Türleri</h2>
+<ul>
+<li>EAN-13, EAN-8</li>
+<li>UPC-A, UPC-E</li>
+<li>Code 128, Code 39</li>
+<li>QR Code</li>
+</ul>
+
+<h2>Barkod ile Ürün Ekleme</h2>
+<p>Taratılan barkod sistemde yoksa <strong>"Bu barkodla yeni ürün ekle"</strong> seçeneği çıkar. Barkod veritabanında ürün bilgisi varsa ad, marka gibi alanlar otomatik doldurulur.</p>
+<div class="tip"><strong>İpucu:</strong> Barkod tarama hem iOS uygulamada hem web panelde çalışır.</div>
+`
+        }
+      ]
+    },
+    {
+      id: "ekip",
+      icon: "👥",
+      name: "Ekip Yönetimi",
+      desc: "Üye davet etme, roller ve yetki yönetimi",
+      articles: [
+        {
+          id: "ekip-davet",
+          title: "Ekip Üyesi Davet Etme",
+          content: `
+<h2>Davet Gönderme</h2>
+<p>İşletme sahibi olarak çalışanlarınızı Rafta'ya davet edebilirsiniz.</p>
+<ol class="steps">
+<li><strong>Ekip Yönetimi</strong> sayfasına gidin</li>
+<li><strong>"Üye Davet Et"</strong> butonuna tıklayın</li>
+<li>Üyenin adını ve e-posta adresini girin</li>
+<li>Rol seçin: <strong>Yönetici</strong> veya <strong>Personel</strong></li>
+<li>Personel için detaylı yetkileri ayarlayın</li>
+<li><strong>"Davet Gönder"</strong> butonuna tıklayın</li>
+</ol>
+<p>Davet edilen kişiye otomatik e-posta gönderilir. E-postada 6 haneli davet kodu ve katılım linki bulunur.</p>
+<div class="tip"><strong>İpucu:</strong> Davet kodu 7 gün geçerlidir. Süresi dolan davetleri yenileyebilirsiniz.</div>
+
+<h2>Davetleri Yönetme</h2>
+<p>Bekleyen davetleri görüntüleyebilir, yeniden gönderebilir veya iptal edebilirsiniz. Ekip sayfasında <strong>"Bekleyen Davetler"</strong> bölümüne tıklayın.</p>
+`
+        },
+        {
+          id: "ekip-roller",
+          title: "Roller ve Yetkiler",
+          content: `
+<h2>Roller</h2>
+<ul>
+<li><strong>İşletme Sahibi:</strong> Tüm yetkilere sahiptir. Ekip yönetimi, ayarlar, fatura ve abonelik işlemlerini yapabilir.</li>
+<li><strong>Yönetici:</strong> Ürün, stok, müşteri, tedarikçi, kasa ve raporları yönetebilir. Ekip ve ayarlara erişemez.</li>
+<li><strong>Personel:</strong> Sadece işletme sahibinin belirlediği yetkiler dahilinde işlem yapabilir.</li>
+</ul>
+
+<h2>Personel Yetkileri</h2>
+<p>Personel rolündeki üyeler için ayrı ayrı açılıp kapatılabilen yetkiler:</p>
+<ul>
+<li>Ürün ekleme / düzenleme / silme</li>
+<li>Stok giriş/çıkış</li>
+<li>Rapor görüntüleme</li>
+<li>Kasa yönetimi</li>
+<li>Tedarikçi yönetimi</li>
+<li>Müşteri yönetimi</li>
+<li>Çek/senet yönetimi</li>
+<li>Stok sayım</li>
+<li>Depo yönetimi</li>
+<li>Hızlı satış (POS)</li>
+</ul>
+<div class="info"><strong>Bilgi:</strong> Yetkisi olmayan menü öğeleri otomatik olarak gizlenir. URL ile erişmeye çalışılırsa "Erişim Kısıtlı" uyarısı gösterilir.</div>
+`
+        },
+        {
+          id: "ekip-katilim",
+          title: "Ekibe Katılma",
+          content: `
+<h2>Davet Kodunu Kullanma</h2>
+<p>Size gelen davet e-postasındaki <strong>"Ekibe Katıl"</strong> butonuna tıklayın veya davet kodunu manuel girin.</p>
+
+<h3>Web'den Katılım</h3>
+<ol class="steps">
+<li>E-postadaki linke tıklayın (panel.rafta.app/join?code=XXXXXX)</li>
+<li>Giriş yapın veya yeni hesap oluşturun</li>
+<li>Davet otomatik doğrulanır — "Ekibe Katıl" butonuna tıklayın</li>
+</ol>
+
+<h3>iOS Uygulamadan Katılım</h3>
+<ol class="steps">
+<li>Rafta uygulamasını açın</li>
+<li>"Davet Kodunu Gir" ekranında 6 haneli kodu girin</li>
+<li>Davet bilgilerini kontrol edin ve "Ekibe Katıl" butonuna tıklayın</li>
+</ol>
+`
+        }
+      ]
+    },
+    {
+      id: "kasa",
+      icon: "💰",
+      name: "Kasa (Gelir/Gider)",
+      desc: "Nakit akışı, gelir-gider takibi ve kasa raporu",
+      articles: [
+        {
+          id: "kasa-kullanim",
+          title: "Kasa Takibi",
+          content: `
+<h2>Kasa Nedir?</h2>
+<p>Kasa modülü, işletmenizin nakit akışını takip etmenizi sağlar. Satışlardan oluşan gelirler, tedarikçi ödemeleri ve diğer giderler burada listelenir.</p>
+
+<h2>Gelir/Gider Kaydı Oluşturma</h2>
+<ol class="steps">
+<li><strong>Kasa</strong> sayfasına gidin</li>
+<li><strong>"+ Kayıt Ekle"</strong> butonuna tıklayın</li>
+<li>Tür seçin: Gelir veya Gider</li>
+<li>Tutarı girin</li>
+<li>Kategori, açıklama ve ödeme yöntemi belirleyin</li>
+<li>Kaydedin</li>
+</ol>
+
+<h2>Otomatik Kayıtlar</h2>
+<p>Stok giriş ve satış işlemleri sırasında ödeme yöntemi seçildiğinde kasa kaydı otomatik oluşturulur. Bu kayıtlar "Otomatik" etiketi ile işaretlenir.</p>
+<div class="tip"><strong>İpucu:</strong> Kasa sayfasında günlük, haftalık ve aylık bazda gelir-gider grafiği görüntüleyebilirsiniz.</div>
+`
+        }
+      ]
+    },
+    {
+      id: "tedarikci",
+      icon: "🚚",
+      name: "Tedarikçiler & Müşteriler",
+      desc: "Cari hesaplar, borç takibi ve müşteri yönetimi",
+      articles: [
+        {
+          id: "tedarikci-yonetim",
+          title: "Tedarikçi Yönetimi",
+          content: `
+<h2>Tedarikçi Ekleme</h2>
+<p><strong>Tedarikçi Cari</strong> sayfasından yeni tedarikçi ekleyebilir, mevcut tedarikçilerin borç/alacak durumunu takip edebilirsiniz.</p>
+
+<h2>Cari Hesap Takibi</h2>
+<p>Her tedarikçi için ayrı bir cari hesap tutulur. Stok girişlerinde ödeme "vadeli" seçildiğinde borç otomatik oluşur. Ödeme yapıldığında borç kapatılır.</p>
+<div class="tip"><strong>İpucu:</strong> Tedarikçi detay sayfasından geçmiş tüm işlemleri ve bakiyeyi görebilirsiniz.</div>
+`
+        },
+        {
+          id: "musteri-yonetim",
+          title: "Müşteri Yönetimi",
+          content: `
+<h2>Müşteri Ekleme</h2>
+<p><strong>Müşteriler</strong> sayfasından yeni müşteri ekleyebilir ve müşteri bazlı cari hesap takibi yapabilirsiniz.</p>
+
+<h2>Müşteri Cari Hesabı</h2>
+<p>Veresiye satış yapıldığında müşteri borcu otomatik oluşur. Tahsilat yapıldığında borç kapatılır. Her müşterinin detay sayfasından toplam borç, alacak ve geçmiş işlemleri görebilirsiniz.</p>
+`
+        }
+      ]
+    },
+    {
+      id: "cek",
+      icon: "📄",
+      name: "Çek / Senet",
+      desc: "Çek ve senet kayıtları, vade takibi ve ciro",
+      articles: [
+        {
+          id: "cek-kullanim",
+          title: "Çek ve Senet Yönetimi",
+          content: `
+<h2>Çek/Senet Kaydı Oluşturma</h2>
+<ol class="steps">
+<li><strong>Çek / Senet</strong> sayfasına gidin</li>
+<li><strong>"+ Yeni Kayıt"</strong> butonuna tıklayın</li>
+<li>Tür seçin: Çek veya Senet</li>
+<li>Yön seçin: Alınan veya Verilen</li>
+<li>Tutarı, vade tarihini ve ilgili kişiyi girin</li>
+<li>Kaydedin</li>
+</ol>
+
+<h2>Vade Takibi</h2>
+<p>Vadesi yaklaşan çek ve senetler için otomatik e-posta hatırlatması gönderilir (7 gün öncesinden). Bu özelliği bildirim ayarlarından açabilirsiniz.</p>
+
+<h2>Durumlar</h2>
+<ul>
+<li><strong>Beklemede:</strong> Henüz vadesi gelmemiş</li>
+<li><strong>Tahsil Edildi:</strong> Ödemesi alınmış</li>
+<li><strong>Ödendi:</strong> Ödemesi yapılmış</li>
+<li><strong>İade:</strong> Karşılıksız veya iade edilmiş</li>
+</ul>
+`
+        }
+      ]
+    },
+    {
+      id: "rapor",
+      icon: "📊",
+      name: "Raporlar",
+      desc: "Günlük, haftalık, aylık raporlar ve analizler",
+      articles: [
+        {
+          id: "rapor-turleri",
+          title: "Rapor Türleri",
+          content: `
+<h2>Günlük Rapor</h2>
+<p>Günün stok hareketlerini, satış adetlerini ve düşük stok durumunu gösterir.</p>
+
+<h2>Haftalık Rapor</h2>
+<p>Haftanın en çok satan ürünleri, toplam işlem sayısı ve stok değişimlerini gösterir.</p>
+
+<h2>Aylık Rapor</h2>
+<p>Aylık bazda gelir-gider özeti, kar marjı, stok devir hızı ve trend analizi sunar.</p>
+
+<h2>Analizler</h2>
+<p>Gelişmiş analizler ile ürün bazlı karlılık, kategori performansı ve dönemsel karşılaştırma yapabilirsiniz.</p>
+
+<h2>Dışa Aktarma</h2>
+<p>Raporlarınızı <strong>Excel (XLSX)</strong> formatında dışa aktarabilirsiniz. Dışa aktarma seçeneği her rapor sayfasında mevcuttur.</p>
+<div class="tip"><strong>İpucu:</strong> Bildirim ayarlarından günlük rapor e-postasını açarsanız, her sabah 09:00'da otomatik rapor alırsınız.</div>
+`
+        }
+      ]
+    },
+    {
+      id: "sayim",
+      icon: "✅",
+      name: "Stok Sayım",
+      desc: "Fiziksel stok sayımı ve fark raporu",
+      articles: [
+        {
+          id: "sayim-kullanim",
+          title: "Stok Sayımı Nasıl Yapılır?",
+          content: `
+<h2>Yeni Sayım Başlatma</h2>
+<ol class="steps">
+<li><strong>Stok Sayım</strong> sayfasına gidin</li>
+<li><strong>"Yeni Sayım Başlat"</strong> butonuna tıklayın</li>
+<li>Sayım adını ve depoyu (opsiyonel) belirleyin</li>
+<li>Her ürün için fiziksel sayım miktarını girin</li>
+<li>Barkod tarayarak hızlıca ürün bulabilirsiniz</li>
+<li>Tamamladığınızda <strong>"Sayımı Kapat"</strong> butonuna tıklayın</li>
+</ol>
+
+<h2>Fark Raporu</h2>
+<p>Sayım tamamlandığında sistem, fiziksel sayım ile kayıtlı stok arasındaki farkları otomatik hesaplar. Eksik ve fazla ürünler ayrı ayrı listelenir.</p>
+<div class="warning"><strong>Dikkat:</strong> Sayım sonuçlarını onayladığınızda stok miktarları güncellenir. Bu işlem geri alınamaz.</div>
+`
+        }
+      ]
+    },
+    {
+      id: "abonelik",
+      icon: "👑",
+      name: "Abonelik & Ödeme",
+      desc: "Planlar, ödeme ve abonelik yönetimi",
+      articles: [
+        {
+          id: "abonelik-planlar",
+          title: "Abonelik Planları",
+          content: `
+<h2>Planlar</h2>
+<ul>
+<li><strong>Deneme (Trial):</strong> 30 gün ücretsiz, tüm özellikler açık, 3 ekip üyesi</li>
+<li><strong>Premium:</strong> ₺79/ay veya ₺499/yıl — 5 ekip üyesi, tüm özellikler</li>
+<li><strong>Business:</strong> ₺149/ay veya ₺999/yıl — Sınırsız ekip üyesi, öncelikli destek</li>
+</ul>
+
+<h2>Plan Yükseltme</h2>
+<p>Web panelden <strong>Ayarlar → Abonelik</strong> veya <strong>"Yükselt"</strong> butonuna tıklayarak plan değişikliği yapabilirsiniz. Ödeme güvenli altyapı üzerinden işlenir.</p>
+
+<h2>Deneme Süresi</h2>
+<p>Yeni kayıt olan her işletmeye 30 günlük ücretsiz deneme süresi verilir. Bu süre boyunca tüm özellikler açıktır. Süre dolduğunda premium özelliklere erişim kısıtlanır, ancak verileriniz korunur.</p>
+<div class="info"><strong>Bilgi:</strong> Deneme süresi boyunca kredi kartı bilgisi istenmez.</div>
+`
+        }
+      ]
+    },
+    {
+      id: "sss",
+      icon: "❓",
+      name: "Sık Sorulan Sorular",
+      desc: "Genel sorular, sorun giderme ve iletişim",
+      articles: [
+        {
+          id: "sss-genel",
+          title: "Genel Sorular",
+          content: `
+<h2>Rafta nedir?</h2>
+<p>Rafta, küçük işletmeler (bakkal, market, kasap, eczane, tekstilci vb.) için geliştirilmiş bir stok takip ve satış noktası (POS) uygulamasıdır. iOS ve web üzerinden çalışır.</p>
+
+<h2>Rafta'yı hangi cihazlarda kullanabilirim?</h2>
+<p>Rafta iOS uygulaması App Store'dan indirilebilir. Web panele ise <strong>panel.rafta.app</strong> adresinden herhangi bir tarayıcı ile erişilebilir. Android kullanıcıları web paneli PWA olarak kullanabilir.</p>
+
+<h2>Verilerim güvende mi?</h2>
+<p>Evet. Tüm verileriniz Firebase altyapısında şifreli olarak saklanır. Google Cloud güvenlik standartları uygulanır. 6 ay inaktif kalan hesaplar silinmeden 15 gün önce uyarı e-postası gönderilir.</p>
+
+<h2>İnternet olmadan kullanabilir miyim?</h2>
+<p>Hayır, Rafta bulut tabanlı çalıştığı için internet bağlantısı gereklidir. Ancak kısa süreli bağlantı kesintilerinde veriler otomatik senkronize edilir.</p>
+
+<h2>Birden fazla işletme yönetebilir miyim?</h2>
+<p>Şu anda her hesap bir işletmeye bağlıdır. Birden fazla işletme için ayrı hesaplar oluşturabilirsiniz.</p>
+
+<h2>Destek almak istiyorum</h2>
+<p>Uygulama içi <strong>geri bildirim</strong> formunu kullanabilir veya <strong>destek@rafta.app</strong> adresine e-posta gönderebilirsiniz.</p>
+`
+        },
+        {
+          id: "sss-sorun",
+          title: "Sorun Giderme",
+          content: `
+<h2>Giriş yapamıyorum</h2>
+<ul>
+<li>E-posta adresinizi doğru girdiğinizden emin olun</li>
+<li>"Şifremi Unuttum" seçeneğini kullanarak şifrenizi sıfırlayın</li>
+<li>Google ile giriş yaptıysanız aynı yöntemi kullanın</li>
+</ul>
+
+<h2>Bildirimler gelmiyor</h2>
+<ul>
+<li>iOS: Ayarlar → Bildirimler → Rafta → izinlerin açık olduğundan emin olun</li>
+<li>Web: Tarayıcı bildirim iznini kontrol edin</li>
+<li>Uygulama içi: Ayarlar → Bildirim Tercihleri'nden ilgili bildirimlerin açık olduğunu kontrol edin</li>
+</ul>
+
+<h2>E-posta bildirimleri gelmiyor</h2>
+<ul>
+<li>Spam/gereksiz klasörünü kontrol edin</li>
+<li>Bildirim ayarlarından e-posta bildirimlerinin açık olduğundan emin olun</li>
+</ul>
+
+<h2>Ekip üyesi davet kodu çalışmıyor</h2>
+<ul>
+<li>Kodun 7 günlük süresinin dolmadığından emin olun</li>
+<li>Kodu büyük harflerle girdiğinizden emin olun</li>
+<li>İşletme sahibinden daveti yenilemesini isteyin</li>
+</ul>
+`
+        }
+      ]
+    }
+  ]
+};
+
+// ═══════════════════════════════════════════
+// ROUTER & RENDERER
+// ═══════════════════════════════════════════
+
+function getHash() {
+  return decodeURIComponent(window.location.hash.slice(1) || "");
+}
+
+function navigate(hash) {
+  window.location.hash = hash;
+}
+
+function render() {
+  const hash = getHash();
+  const content = document.getElementById("content");
+
+  if (!hash || hash === "home") {
+    renderHome(content);
+  } else if (hash.startsWith("cat/")) {
+    const catId = hash.split("/")[1];
+    renderCategory(content, catId);
+  } else if (hash.startsWith("article/")) {
+    const artId = hash.split("/")[1];
+    renderArticle(content, artId);
+  }
+
+  renderSidebar();
+  window.scrollTo({ top: 0 });
+}
+
+function renderHome(el) {
+  let cards = DATA.categories.map(c => `
+    <div class="cat-card fade-up" onclick="navigate('cat/${c.id}')">
+      <div class="cat-icon">${c.icon}</div>
+      <div class="cat-name">${c.name}</div>
+      <div class="cat-desc">${c.desc}</div>
+      <div class="cat-count">${c.articles.length} makale</div>
+    </div>
+  `).join("");
+
+  el.innerHTML = `
+    <div class="home-hero">
+      <h1>Nasıl yardımcı olabiliriz?</h1>
+      <p>Aradığınız konuyu yazın veya aşağıdaki kategorilerden birini seçin.</p>
+    </div>
+    <div class="search-wrap">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-input" type="text" placeholder="Ürün ekleme, barkod, ekip daveti..." oninput="handleSearch(this.value)" onfocus="handleSearch(this.value)">
+      <div class="search-results" id="search-results"></div>
+    </div>
+    <div class="cat-grid">${cards}</div>
+    <div class="footer">
+      <p>Aradığınızı bulamadınız mı? <a href="mailto:destek@rafta.app">destek@rafta.app</a> adresine yazın.</p>
+      <p style="margin-top:8px"><a href="https://rafta.app">rafta.app</a> — Tara, Say, Yönet.</p>
+    </div>
+  `;
+}
+
+function renderCategory(el, catId) {
+  const cat = DATA.categories.find(c => c.id === catId);
+  if (!cat) { renderHome(el); return; }
+
+  let list = cat.articles.map(a => `
+    <li><a onclick="navigate('article/${a.id}')">${a.title}</a></li>
+  `).join("");
+
+  el.innerHTML = `
+    <div class="breadcrumb">
+      <a onclick="navigate('home')">Ana Sayfa</a>
+      <span>›</span>
+      <span>${cat.name}</span>
+    </div>
+    <div class="article">
+      <h1>${cat.icon} ${cat.name}</h1>
+      <div class="meta">${cat.articles.length} makale</div>
+      <ul class="article-list">${list}</ul>
+    </div>
+    <div class="footer">
+      <p>Aradığınızı bulamadınız mı? <a href="mailto:destek@rafta.app">destek@rafta.app</a></p>
+    </div>
+  `;
+}
+
+function renderArticle(el, artId) {
+  let cat, art;
+  for (const c of DATA.categories) {
+    const found = c.articles.find(a => a.id === artId);
+    if (found) { cat = c; art = found; break; }
+  }
+  if (!art) { renderHome(el); return; }
+
+  // Prev/next navigation
+  const idx = cat.articles.indexOf(art);
+  const prev = idx > 0 ? cat.articles[idx - 1] : null;
+  const next = idx < cat.articles.length - 1 ? cat.articles[idx + 1] : null;
+
+  let navHtml = '<div style="display:flex;gap:12px;margin-top:32px">';
+  if (prev) navHtml += `<a onclick="navigate('article/${prev.id}')" style="flex:1;padding:14px;background:var(--bg3);border-radius:var(--radius);cursor:pointer;border:1px solid var(--border)"><div style="font-size:11px;color:var(--text3)">← Önceki</div><div style="font-size:14px;font-weight:600;color:var(--text);margin-top:2px">${prev.title}</div></a>`;
+  if (next) navHtml += `<a onclick="navigate('article/${next.id}')" style="flex:1;padding:14px;background:var(--bg3);border-radius:var(--radius);cursor:pointer;text-align:right;border:1px solid var(--border)"><div style="font-size:11px;color:var(--text3)">Sonraki →</div><div style="font-size:14px;font-weight:600;color:var(--text);margin-top:2px">${next.title}</div></a>`;
+  navHtml += '</div>';
+
+  el.innerHTML = `
+    <div class="breadcrumb">
+      <a onclick="navigate('home')">Ana Sayfa</a>
+      <span>›</span>
+      <a onclick="navigate('cat/${cat.id}')">${cat.name}</a>
+      <span>›</span>
+      <span>${art.title}</span>
+    </div>
+    <div class="article">
+      <h1>${art.title}</h1>
+      <div class="meta">${cat.icon} ${cat.name}</div>
+      ${art.content}
+    </div>
+    ${navHtml}
+    <div class="footer">
+      <p>Bu makale yardımcı oldu mu? Geri bildiriminiz için <a href="mailto:destek@rafta.app">destek@rafta.app</a></p>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════
+// SIDEBAR
+// ═══════════════════════════════════════════
+
+function renderSidebar() {
+  const hash = getHash();
+  const nav = document.getElementById("sidebar-nav");
+
+  let html = `<div class="nav-item ${!hash || hash === 'home' ? 'active' : ''}" onclick="navigate('home')" style="padding-left:12px;font-weight:600;margin-bottom:8px">🏠 Ana Sayfa</div>`;
+
+  DATA.categories.forEach(cat => {
+    const isOpen = hash.startsWith("cat/" + cat.id) || cat.articles.some(a => hash === "article/" + a.id);
+    html += `<div class="nav-section ${isOpen ? 'open' : ''}">`;
+    html += `<div class="nav-section-title" onclick="this.parentElement.classList.toggle('open')"><span class="arrow">›</span> ${cat.icon} ${cat.name}</div>`;
+    html += `<div class="nav-items">`;
+    cat.articles.forEach(a => {
+      const active = hash === "article/" + a.id;
+      html += `<div class="nav-item ${active ? 'active' : ''}" onclick="navigate('article/${a.id}')">${a.title}</div>`;
+    });
+    html += `</div></div>`;
+  });
+
+  nav.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════════
+
+function handleSearch(query) {
+  const results = document.getElementById("search-results");
+  if (!query || query.length < 2) { results.classList.remove("show"); return; }
+
+  const q = query.toLowerCase();
+  let matches = [];
+
+  DATA.categories.forEach(cat => {
+    cat.articles.forEach(art => {
+      const titleMatch = art.title.toLowerCase().includes(q);
+      const contentMatch = art.content.toLowerCase().includes(q);
+      if (titleMatch || contentMatch) {
+        matches.push({ title: art.title, id: art.id, cat: cat.name, icon: cat.icon });
+      }
+    });
+  });
+
+  if (matches.length === 0) {
+    results.innerHTML = '<div style="padding:16px;font-size:14px;color:var(--text3);text-align:center">Sonuç bulunamadı</div>';
+  } else {
+    results.innerHTML = matches.map(m => `
+      <div class="search-result-item" onclick="navigate('article/${m.id}');document.getElementById('search-results').classList.remove('show')">
+        <div class="search-result-title">${m.title}</div>
+        <div class="search-result-cat">${m.icon} ${m.cat}</div>
+      </div>
+    `).join("");
+  }
+  results.classList.add("show");
+}
+
+// Close search on outside click
+document.addEventListener("click", e => {
+  if (!e.target.closest(".search-wrap")) {
+    document.getElementById("search-results")?.classList.remove("show");
+  }
+});
+
+// ═══════════════════════════════════════════
+// THEME
+// ═══════════════════════════════════════════
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute("data-theme");
+  const next = current === "light" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("rafta-docs-theme", next);
+  updateThemeIcon();
+}
+
+function updateThemeIcon() {
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  const svg = isLight
+    ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+    : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  ["theme-icon", "theme-icon-m"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = svg;
+  });
+}
+
+// ═══════════════════════════════════════════
+// MOBILE SIDEBAR
+// ═══════════════════════════════════════════
+
+function toggleSidebar() {
+  const sidebar = document.getElementById("sidebar");
+  const overlay = document.getElementById("overlay");
+  sidebar.classList.toggle("mobile-open");
+  overlay.classList.toggle("show");
+}
+
+// Close sidebar on nav click (mobile)
+document.addEventListener("click", e => {
+  if (e.target.closest(".nav-item") && window.innerWidth <= 768) {
+    document.getElementById("sidebar").classList.remove("mobile-open");
+    document.getElementById("overlay").classList.remove("show");
+  }
+});
+
+// ═══════════════════════════════════════════
+// BACK TO TOP
+// ═══════════════════════════════════════════
+
+window.addEventListener("scroll", () => {
+  const btn = document.getElementById("back-top");
+  btn.style.display = window.scrollY > 400 ? "flex" : "none";
+});
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+
+// Load saved theme
+const savedTheme = localStorage.getItem("rafta-docs-theme");
+if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+updateThemeIcon();
+
+// Initial render
+render();
+window.addEventListener("hashchange", render);
+</script>
+</body>
+</html>
